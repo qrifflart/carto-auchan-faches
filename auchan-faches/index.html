@@ -279,13 +279,6 @@ body.vplan main{display:none}
 .pg-bar.big{height:14px;margin:0}
 .nx{background:color-mix(in srgb,var(--acc) 10%,var(--panel));border:2px solid var(--acc);border-radius:12px;padding:10px 14px;display:grid;gap:2px}
 .nx span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--acc)}.nx b{font-size:17px}.nx small{color:var(--mute)}
-.tybox{margin-top:2px}.tys{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.ty{position:relative;overflow:hidden;display:grid;text-align:left;gap:1px;padding:10px 12px 14px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;background:var(--panel);min-height:auto}
-.ty b{font-size:24px;color:var(--c);line-height:1.1}.ty span{font-weight:700;font-size:14px}.ty small{color:var(--mute);font-size:12px}
-.ty i{position:absolute;left:0;bottom:0;height:4px;background:var(--neg)}.ty.cur{box-shadow:0 0 0 2px var(--c)}
-.tyl{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:13px;margin-top:10px;color:var(--ink)}
-.tchip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);white-space:nowrap}
-.pfl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;align-self:center;min-width:92px}
 .pv2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
 .pvt em.av{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--neg);border-radius:8px;padding:1px 6px;margin-left:4px;white-space:nowrap}
 .pg-bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 4px}
@@ -399,35 +392,26 @@ function zStat(z){const ss=P.samples.filter(s=>z.targets.includes(s.plan));const
 function goPlan(id){cur=id;sel=null;fitDone=false;renderAll()}
 
 const TODAY=new Date();
-const TYPO={vacante:['Vacante','#3c7dc4'],a_curer:['À curer','#d6409f'],a_curer_sup:['À curer (supplémentaire)','#5a9e2f'],ajout:['À ajouter','#c98a12'],confirmer:['Hors zone – à confirmer','#8a96a3']};
-const DSP={suite:'Dispo de suite',janvier:'Dispo en janvier',fevrier:'Dispo en février'};
-function lotSt(r){if(r.typo==='confirmer')return{c:'#8a96a3',t:'? À confirmer',k:3};const Z=(P.zones||[]).find(z=>z.cell===r.lot);if(Z&&zStat(Z).n)return{c:'var(--neg)',t:'✓ Diagnostiquée',k:0};
+function lotSt(r){const Z=(P.zones||[]).find(z=>z.cell===r.lot);if(Z&&zStat(Z).n)return{c:'var(--neg)',t:'✓ Diagnostiquée',k:0};
  if(r.elec==='Non')return{c:'#c98a12',t:'⏸ Contrat élec',k:2};if(/liquid/i.test(r.dispo||''))return{c:'#c98a12',t:'⏸ Accès liquidateur',k:2};
- if(r.dsp==='janvier'||r.dsp==='fevrier')return{c:'var(--att)',t:DSP[r.dsp],k:1};
  if(/Occup|Précaire/.test(r.statut||''))return{c:'#6d5bd0',t:'⏳ Attente Nhood',k:1.5};
  return{c:'var(--att)',t:r.prevu||'À planifier',k:1}}
 function renderPlanning(){const G=P.planning,b=$('pgBox');b.hidden=true;if(!G)return;
  const c=scopeCell();
 
- const L=G.cells.map(r=>({r,s:lotSt(r)})).filter(x=>x.s.k!==3),LX=G.cells.map(r=>({r,s:lotSt(r)})),done=L.filter(x=>x.s.k===0).length,blk=L.filter(x=>x.s.k===2).length,tot=L.length,pct=Math.round(done/tot*100);
+ const L=G.cells.map(r=>({r,s:lotSt(r)})),done=L.filter(x=>x.s.k===0).length,blk=L.filter(x=>x.s.k===2).length,tot=L.length,pct=Math.round(done/tot*100);
  const nx=G.steps.find(x=>x.st!=='ok'&&new Date(x.d)>=new Date(TODAY.toDateString()));
  const stL={wait:['En attente du retour Nhood','#6d5bd0'],ok:['Réalisé','var(--neg)'],conf:['À confirmer','#c98a12'],todo:['À venir','var(--att)']};
- L.sort((a,b)=>a.s.k-b.s.k||parseInt(a.r.lot)-parseInt(b.r.lot));LX.sort((a,b)=>a.s.k-b.s.k||parseInt(a.r.lot)-parseInt(b.r.lot));
+ L.sort((a,b)=>a.s.k-b.s.k||parseInt(a.r.lot)-parseInt(b.r.lot));
  if(!c)b.hidden=true;const V2=$('planView');const F=window.pvF||'all';
- const FL=[['all','Toutes',()=>1],['0','Diagnostiquées',x=>x.s.k===0],['1.5','Attente Nhood',x=>x.s.k===1.5],['1','Planifiées',x=>x.s.k===1],['2','Bloquées',x=>x.s.k===2],['3','À confirmer',x=>x.s.k===3]].filter(f=>f[0]!=='3'||LX.some(x=>x.s.k===3));
- const TF=window.pvT||'all',TY=Object.keys(TYPO).filter(k=>LX.some(x=>x.r.typo===k));
- const LV=LX.filter((FL.find(f=>f[0]===String(F))||FL[0])[2]).filter(x=>TF==='all'||x.r.typo===TF);
- const tcard=k=>{const A=LX.filter(x=>x.r.typo===k),dn=A.filter(x=>x.s.k===0).length,[n,c]=TYPO[k];return `<button class="ty${TF===k?' cur':''}" data-ty="${k}" style="--c:${c}"><b>${A.length}</b><span>${n}</span><small>${k==='confirmer'?'lot '+A.map(x=>esc(x.r.lot)).join(', '):k==='ajout'?'lot '+A.map(x=>esc(x.r.lot)).join(', ')+' · dispo février':dn+' / '+A.length+' diagnostiquée'+(dn>1?'s':'')}</small><i style="width:${A.length?dn/A.length*100:0}%"></i></button>`};
- const cnt=f=>LX.filter(f).length;
+ const FL=[['all','Toutes',()=>1],['0','Diagnostiquées',x=>x.s.k===0],['1.5','Attente Nhood',x=>x.s.k===1.5],['1','Planifiées',x=>x.s.k===1],['2','Bloquées',x=>x.s.k===2]];
+ const LV=L.filter((FL.find(f=>f[0]===String(F))||FL[0])[2]);
  const nW=L.filter(x=>x.s.k===1.5).length,nP=L.filter(x=>x.s.k===1).length,adv=L.filter(x=>x.s.k===0&&x.r.init==='06/01').length;
  const T=new Date(TODAY.toDateString()),nxt=(G.todo||[]).find(x=>new Date(x.d)>=T);
  const kpi=(n,l,sub,col)=>`<div class="kp" style="--c:${col}"><b>${n}</b><span>${l}</span><small>${sub}</small></div>`;
  V2.innerHTML=`<div class="pv1">
  <div class="kps">${kpi(done+' / '+tot,'cellules diagnostiquées',adv?`dont ${adv} en avance sur le planning`:'', 'var(--neg)')}${kpi(nW,'cellules occupées','en attente du retour Nhood','#6d5bd0')}${kpi(nP,'planifiée'+(nP>1?'s':''),'accès OK','var(--att)')}${kpi(blk,'bloquée'+(blk>1?'s':''),'contrat électrique','#c98a12')}</div>
  <div class="pg-bar big"><i style="width:${pct}%"></i></div>
- <div class="box tybox"><h3>Typologie des cellules <small style="font-weight:500;color:var(--mute);font-size:13px">· cliquer pour filtrer le tableau</small></h3><div class="tys">${TY.map(tcard).join('')}</div>
- <div class="tyl"><span><b>Disponibilité :</b> de suite ${cnt(x=>x.r.dsp==='suite')} · janvier ${cnt(x=>x.r.dsp==='janvier')} · février ${cnt(x=>x.r.dsp==='fevrier')}</span><span><b>Actions :</b> contrat électrique à commander ${cnt(x=>x.r.act==='elec')} (dont ${cnt(x=>x.r.act==='elec'&&x.s.k===0)} déjà diagnostiquées sans) · RDV avec le locataire ${cnt(x=>x.r.act==='rdv')}</span></div>
- <p class="mini" style="margin-top:6px">Source : ${esc(G.typo_src||'')}</p></div>
  ${nxt?`<div class="nx"><span>Prochaine intervention</span><b>${esc(nxt.lab)} · ${esc(nxt.t)}</b>${nxt.cond?`<small>${esc(nxt.cond)}</small>`:''}</div>`:''}
  </div>
  <div class="pv2">
@@ -436,21 +420,20 @@ function renderPlanning(){const G=P.planning,b=$('pgBox');b.hidden=true;if(!G)re
  <p class="mini"><b>Échéance :</b> ${esc(G.echeance)}</p></div>
  <div class="box"><h3>Accès & actions</h3><ul class="lots" style="max-height:none">${G.actions.map(a=>`<li style="--c:var(--att)"><b>${esc(a.qui)}</b><span style="white-space:normal">${esc(a.t)}</span></li>`).join('')}</ul><p class="mini"><b>Dates locataires :</b> ${esc(G.locataires)}<br><b>Nuits gardien Auchan :</b> ${esc(G.nuits)}<br><b>Murs séparatifs prioritaires :</b> ${esc(G.murs)}</p></div>
  </div>
- <div class="box pv3"><h3>Les ${LX.length} cellules</h3><div class="pvf"><span class="pfl">Avancement</span>${FL.map(([k,n,f])=>`<button data-f="${k}" class="${String(F)===k?'cur':''}">${n} (${LX.filter(f).length})</button>`).join('')}</div>
- <div class="pvf"><span class="pfl">Typologie</span><button data-ty="all" class="${TF==='all'?'cur':''}">Toutes</button>${TY.map(k=>`<button data-ty="${k}" class="${TF===k?'cur':''}">${TYPO[k][0]} (${cnt(x=>x.r.typo===k)})</button>`).join('')}</div>
- <div class="pvt-w"><table class="pvt"><thead><tr><th>Lot</th><th>Occupant</th><th>Typologie</th><th>Avancement</th><th>Prévu</th><th>Réalisé</th><th>Statut</th><th>Accès</th><th>Élec.</th><th>Remarques</th></tr></thead><tbody>
- ${LV.map(({r,s})=>`<tr style="--c:${s.c}"><td>${esc(r.lot)}</td><td>${esc(r.enseigne||'')}${r.surface?` <small style="color:var(--mute)">${esc(r.surface)} m²</small>`:''}</td><td><span class="tchip" style="--c:${(TYPO[r.typo]||['',''])[1]}">${esc((TYPO[r.typo]||[''])[0])}</span>${r.dsp?`<br><small style="color:var(--mute)">${esc(DSP[r.dsp])}</small>`:''}${r.act==='elec'&&s.k!==0?`<br><small style="color:#c98a12">Contrat élec à commander</small>`:''}</td><td class="st">${esc(s.t)}</td><td>${esc(r.init||'')}</td><td>${s.k===0?`16/12${r.init==='06/01'?' <em class="av">en avance</em>':''}`:'—'}</td><td>${esc(r.statut||'')}</td><td>${esc([r.dispo,r.acces].filter(Boolean).join(' · '))}</td><td>${esc(r.elec||'')}</td><td>${esc(r.rem||'')}</td></tr>`).join('')}</tbody></table></div>
+ <div class="box pv3"><h3>Les ${tot} cellules</h3><div class="pvf">${FL.map(([k,n,f])=>`<button data-f="${k}" class="${String(F)===k?'cur':''}">${n} (${L.filter(f).length})</button>`).join('')}</div>
+ <div class="pvt-w"><table class="pvt"><thead><tr><th>Lot</th><th>Occupant</th><th>Avancement</th><th>Prévu</th><th>Réalisé</th><th>Statut</th><th>Accès</th><th>Élec.</th><th>Remarques</th></tr></thead><tbody>
+ ${LV.map(({r,s})=>`<tr style="--c:${s.c}"><td>${esc(r.lot)}</td><td>${esc(r.enseigne||'')}${r.surface?` <small style="color:var(--mute)">${esc(r.surface)} m²</small>`:''}</td><td class="st">${esc(s.t)}</td><td>${esc(r.init||'')}</td><td>${s.k===0?`16/12${r.init==='06/01'?' <em class="av">en avance</em>':''}`:'—'}</td><td>${esc(r.statut||'')}</td><td>${esc([r.dispo,r.acces].filter(Boolean).join(' · '))}</td><td>${esc(r.elec||'')}</td><td>${esc(r.rem||'')}</td></tr>`).join('')}</tbody></table></div>
  <p class="mini">Source : ${esc(G.source)} · mise à jour ${esc(G.maj)}</p></div>`}
 function renderCells(){const Z=P.zones||[];$('cellBox').hidden=true;
  const it=(z,i,o)=>{const k=zStat(z);return `<li style="order:${o}"><button data-z="${i}" class="ct ${scopeCell()===z.cell?'cur':''}" style="--zc:var(--${k.st})" title="Cellule ${esc(z.cell)} – ${esc(z.name)} · ${k.n} prélèvement${k.n>1?'s':''}"><i class="cn">${esc(z.cell)}</i><span class="cx">${esc(z.name)}</span><em class="np">${k.n} prél.</em></button></li>`};
  const ZF=Z.map((z,i)=>[z,i]).filter(([z])=>z.grp==='fa');
  $('cells').innerHTML=Z.map((z,i)=>z.grp?'':it(z,i,parseInt(z.cell)||0)).join('')+(ZF.length?`<li class="sgrp" style="order:900">Façades · Sphinx 2022</li>`+ZF.map(([z,i],j)=>it(z,i,901+j)).join(''):'');
  const pg=(P.zones||[])[0]?.plan;$('back').hidden=!pg||cur===pg;$('sidePg').hidden=!pg;$('sidePg').classList.toggle('cur',cur===pg);
- const G=P.planning,ZC=Z.filter(z=>!z.grp),GC=G?G.cells.filter(r=>r.typo!=='confirmer'):[],tot=G?GC.length:ZC.length,done=ZC.filter(z=>zStat(z).n).length;$('cellCount').textContent=done+' / '+tot;
+ const G=P.planning,ZC=Z.filter(z=>!z.grp),tot=G?G.cells.length:ZC.length,done=ZC.filter(z=>zStat(z).n).length;$('cellCount').textContent=done+' / '+tot;
  const pl=P.plans.find(p=>p.id===cur);$('labT').hidden=!P.samples.some(x=>x.plan===cur);$('sphT').hidden=!(cur===pg&&Z.some(z=>z.grp==='fa'&&z.mx!=null));$('ptitle').hidden=true;
  $('mTitle').textContent=!pl?'':cur===pg?'Plan général de la galerie':pl.grp==='fa'?pl.name+' (Sphinx 2022)':(pl.cell?'Cellule '+pl.cell+' – ':'')+pl.name;
  $('viewer').classList.toggle('pgv',cur===pg);
- const S=scoped(),npos=S.filter(x=>x.result==='presence').length,pct=G?Math.round(GC.filter(r=>lotSt(r).k===0).length/GC.length*100):null;
+ const S=scoped(),npos=S.filter(x=>x.result==='presence').length,pct=G?Math.round(G.cells.filter(r=>lotSt(r).k===0).length/G.cells.length*100):null;
  $('kpis').innerHTML=`<div class="kpi"><span>Prélèvements${!scopeCell()&&P.plans.some(p=>p.grp)?' · RAAT Qualidiag':''}${scopeCell()?(pl&&pl.grp?' · façade ':' · cellule ')+esc(scopeCell()):''}</span><b>${S.length}</b></div><div class="kpi"><span>Positifs</span><b style="color:${npos?'var(--pos)':'var(--neg)'}">${npos}</b></div>`+(pct!=null?`<div class="kpi"><span>Avancement galerie</span><b>${pct} %</b></div>`:'');
  let nr='';if(G){const T=new Date(new Date().toDateString()),nx=(G.todo||[]).find(x=>new Date(x.d)>=T),nW=G.cells.filter(r=>lotSt(r).k===1.5).length;
   if(nx)nr+=`<div class="nx2 dk" style="--c:var(--acc)"><i></i><div><small>Prochaine intervention</small><b>${esc(nx.lab)} · ${esc(nx.t)}</b></div></div>`;
@@ -600,7 +583,7 @@ function renderPrel(){const V3=$('prelView'),all=P.samples.map(s=>({s,z:zoneOf(s
 $('prelView').addEventListener('change',e=>{const k=e.target.dataset.pf;if(k){PF[k]=e.target.value;renderPrel()}});
 $('prelView').addEventListener('input',e=>{if(e.target.id==='pfq'){PF.q=e.target.value;renderPrel()}});
 $('prelView').addEventListener('click',e=>{if(e.target.closest('[data-pfreset]')){Object.keys(PF).forEach(k=>PF[k]='');renderPrel();return}const r=e.target.closest('[data-go]');if(!r)return;const s=P.samples.find(x=>x.id===r.dataset.go);if(!s)return;$('views').children[0].click();cur=s.plan;sel=s.id;fitDone=false;renderAll();V.scrollIntoView({behavior:'smooth',block:'center'})});
-$('planView').onclick=e=>{const t=e.target.closest('[data-ty]');if(t){window.pvT=(window.pvT===t.dataset.ty&&t.classList.contains('ty'))?'all':t.dataset.ty;renderPlanning();if(t.classList.contains('ty'))document.querySelector('.pv3').scrollIntoView({behavior:'smooth',block:'start'});return}const b=e.target.closest('[data-f]');if(b){window.pvF=b.dataset.f;renderPlanning()}};
+$('planView').onclick=e=>{const b=e.target.closest('[data-f]');if(b){window.pvF=b.dataset.f;renderPlanning()}};
 $('cells').addEventListener('pointerover',e=>{const b=e.target.closest('[data-z]');if(b)zhl(b.dataset.z,true)});
 $('cells').addEventListener('pointerout',e=>{const b=e.target.closest('[data-z]');if(b)zhl(b.dataset.z,false)});
 $('cells').onclick=e=>{const b=e.target.closest('[data-z]');if(b){if(document.body.classList.contains('vplan'))$('views').children[0].click();goPlan(P.zones[+b.dataset.z].targets[0]);if(matchMedia('(max-width:900px)').matches)V.scrollIntoView({behavior:'smooth'})}};
